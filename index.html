@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Practice Player — Lincoln & Evelyn</title>
+<style>
+  :root{
+    --bg:#0f1220; --panel:#181c30; --panel2:#1f2440; --line:#2c3155;
+    --text:#eef0fa; --muted:#9aa0c3; --accent:#7c5cff; --accent2:#00c2a8;
+    --lincoln:#4da3ff; --evelyn:#ff7eb6; --danger:#ff5d5d; --ok:#39d98a;
+    --tech:#ffb454; --gold:#ffd34d;
+    --radius:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;height:100%;}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+  button{font-family:inherit;border:none;border-radius:10px;cursor:pointer;color:var(--text);
+    background:var(--panel2);padding:10px 14px;font-size:15px;touch-action:manipulation;}
+  button:active{transform:scale(.97);}
+  button.primary{background:var(--accent);} button.good{background:var(--accent2);color:#04231e;}
+  button.danger{background:var(--danger);color:#fff;}
+  button.ghost{background:transparent;border:1px solid var(--line);}
+  button:disabled{opacity:.4;}
+  input,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:10px 12px;font-size:16px;}
+  input:focus,select:focus{outline:2px solid var(--accent);}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px;}
+
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  header .logo{font-weight:800;font-size:18px;}
+  header .logo span{color:var(--accent);}
+  #micBtn{display:flex;align-items:center;gap:8px;font-weight:700;}
+  #micBtn.on{background:var(--ok);color:#03210f;}
+  #micBtn.ducking{background:var(--gold);color:#3a2c00;}
+  #micState{font-size:12px;color:var(--muted);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .spacer{flex:1;}
+
+  #app{display:grid;grid-template-columns:340px 340px 1fr;gap:12px;padding:12px;
+    height:calc(100vh - 64px);min-height:0;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+  .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;flex:1;}
+
+  /* Panel 1 */
+  .searchRow{display:flex;gap:8px;margin-bottom:10px;}
+  .searchRow input{flex:1;min-width:0;}
+  .tabs{display:flex;gap:6px;margin:10px 0;}
+  .tabs button{flex:1;font-size:13px;padding:8px 6px;}
+  .tabs button.active{background:var(--accent);}
+  .item{display:flex;gap:10px;padding:8px;border-radius:10px;margin-bottom:8px;background:var(--panel2);}
+  .item img{width:84px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0;}
+  .item .meta{flex:1;min-width:0;}
+  .item .title{font-size:13px;font-weight:600;line-height:1.25;display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .item .chan{font-size:11px;color:var(--muted);margin-top:2px;}
+  .item .btns{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;}
+  .item .btns button{padding:5px 9px;font-size:12px;border-radius:8px;}
+  .tagL{background:var(--lincoln);color:#04263f;font-weight:700;}
+  .tagE{background:var(--evelyn);color:#43001f;font-weight:700;}
+  .badge{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:700;}
+  .badge.L{background:var(--lincoln);color:#04263f;} .badge.E{background:var(--evelyn);color:#43001f;}
+  .badge.tech{background:var(--tech);color:#3a2400;} .badge.song{background:var(--accent2);color:#04231e;}
+
+  /* Panel 2 */
+  .plSwitch{display:flex;gap:8px;margin-bottom:10px;}
+  .plSwitch button{flex:1;font-weight:700;padding:12px;}
+  .plSwitch button.activeL{background:var(--lincoln);color:#04263f;}
+  .plSwitch button.activeE{background:var(--evelyn);color:#43001f;}
+  .kindHdr{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--muted);margin:12px 2px 8px;}
+  .kindHdr .line{flex:1;height:1px;background:var(--line);}
+  .kindHdr.tech{color:var(--tech);} .kindHdr.song{color:var(--accent2);}
+  .sessItem{padding:10px;border-radius:10px;margin-bottom:8px;background:var(--panel2);border:1px solid transparent;}
+  .sessItem.selected{border-color:var(--accent2);}
+  .sessItem .top{display:flex;align-items:flex-start;gap:8px;}
+  .sessItem .title{flex:1;font-size:13px;font-weight:600;line-height:1.3;}
+  .sessItem input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent2);flex-shrink:0;margin-top:1px;}
+  .repRow{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap;}
+  .repRow button{padding:4px 11px;font-size:16px;font-weight:800;border-radius:8px;}
+  .repRow .repVal{min-width:62px;text-align:center;font-size:13px;color:var(--muted);}
+  .repRow .loopBtn{font-size:12px;font-weight:700;} .repRow .loopBtn.on{background:var(--accent2);color:#04231e;}
+  .repRow .kindBtn{font-size:11px;font-weight:700;padding:5px 9px;}
+  .repRow .kindBtn.tech{background:var(--tech);color:#3a2400;} .repRow .kindBtn.song{background:var(--accent2);color:#04231e;}
+  .repRow .mv{font-size:13px;padding:4px 9px;}
+  .repRow .rm{font-size:12px;margin-left:auto;}
+  .timerRow{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-size:13px;color:var(--muted);}
+  .timerRow input{width:78px;padding:8px 10px;}
+  .sessActions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .sessActions button{flex:1;min-width:84px;}
+
+  /* Panel 3 */
+  #playerPanel{position:relative;}
+  #playerWrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;flex-shrink:0;max-height:40vh;}
+  #playerWrap iframe{width:100%;height:100%;}
+  #playerPanel.maxi #playerWrap{max-height:none;}
+  #lowerScroll{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;flex:1;}
+  .nowRow{display:flex;align-items:center;gap:10px;margin:10px 0 2px;}
+  #nowTitle{font-size:16px;font-weight:700;flex:1;min-width:0;}
+  #timerChip{font-size:13px;font-weight:800;padding:5px 12px;border-radius:99px;background:var(--panel2);
+    border:1px solid var(--line);white-space:nowrap;display:none;}
+  #timerChip.live{background:var(--accent);color:#fff;border-color:transparent;}
+  #timerChip.warn{background:var(--danger);color:#fff;}
+  #nowSub{font-size:13px;color:var(--accent2);margin-bottom:6px;min-height:18px;}
+  #nowStamps{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;}
+  #nowStamps .heartRow{font-size:22px;line-height:1.1;letter-spacing:2px;}
+  #nowStamps .noHearts{font-size:12px;color:var(--muted);letter-spacing:normal;}
+  #nowStamps .moreHearts{font-size:14px;color:var(--gold);font-weight:800;}
+  #nowStamps .stampCap{font-size:12px;color:var(--muted);font-weight:600;}
+  #nowStamps .pop{display:inline-block;animation:heartpop .5s ease;}
+  @keyframes heartpop{0%{transform:scale(0) rotate(-25deg);opacity:0;}55%{transform:scale(1.6) rotate(6deg);opacity:1;}100%{transform:scale(1) rotate(0);}}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+  .controls button{font-size:20px;padding:12px 18px;}
+  .controls button.small{font-size:13px;padding:12px 12px;}
+
+  /* Metronome */
+  #metro{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;flex-shrink:0;}
+  #metro .mTop{display:flex;align-items:center;gap:10px;}
+  #metro .mTitle{font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);}
+  #metro .bpmBig{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;min-width:64px;text-align:center;}
+  #metro .bpmUnit{font-size:11px;color:var(--muted);font-weight:600;}
+  #metroDot{width:16px;height:16px;border-radius:50%;background:var(--line);transition:background .05s,transform .05s;}
+  #metroDot.beat{background:var(--accent2);transform:scale(1.4);}
+  #metroDot.accent{background:var(--gold);transform:scale(1.55);}
+  #metro .mRow{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  #metro input[type=range]{flex:1;min-width:120px;accent-color:var(--accent2);}
+  #metro button{padding:9px 12px;font-size:14px;}
+  #metro .mStart{font-weight:800;}
+  #metro select{padding:8px 8px;font-size:14px;}
+
+  #queueList .qItem{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:10px;margin-bottom:6px;background:var(--panel2);font-size:13px;cursor:pointer;}
+  #queueList .qItem.current{outline:2px solid var(--accent);}
+  #queueList .qItem .n{color:var(--muted);font-weight:700;width:18px;flex-shrink:0;padding-top:1px;}
+  #queueList .qItem .body{flex:1;min-width:0;}
+  #queueList .qItem .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #queueList .qItem .sub{display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap;}
+  #queueList .qItem .remain{font-size:11px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--accent);color:#fff;}
+  #queueList .qItem .remain.done{background:var(--ok);color:#03210f;}
+  #queueList .qItem .kindTag{font-size:10px;font-weight:700;padding:1px 7px;border-radius:99px;}
+  #queueList .qItem .kindTag.tech{background:var(--tech);color:#3a2400;} #queueList .qItem .kindTag.song{background:var(--accent2);color:#04231e;}
+  #queueList .qItem .stamps{font-size:13px;letter-spacing:1px;line-height:1;}
+  #queueList .qItem .stampsNum{font-size:11px;color:var(--gold);font-weight:800;}
+
+  /* fullscreen-ish maximize */
+  #playerPanel.maxi{position:fixed;inset:0;z-index:50;border-radius:0;height:100vh;}
+
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:#000d;border:1px solid var(--line);padding:12px 22px;border-radius:99px;
+    font-size:15px;font-weight:600;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:80vw;text-align:center;}
+  #toast.show{opacity:1;}
+
+  /* modal */
+  #modalBg{position:fixed;inset:0;background:#000a;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;}
+  #modalBg.show{display:flex;}
+  #modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;
+    width:min(560px,100%);max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  #modal label{display:block;font-size:13px;color:var(--muted);margin:14px 0 5px;}
+  #modal input{width:100%;}
+  #modal .row{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;}
+  #modal h3{margin:0 0 4px;}
+  #modal .hint{font-size:12px;color:var(--muted);line-height:1.5;}
+  #voiceHelp{font-size:13px;color:var(--muted);line-height:1.8;}
+  #voiceHelp b{color:var(--text);}
+  code{background:var(--panel2);padding:1px 6px;border-radius:6px;font-size:12px;}
+
+  @media (max-width:1100px){
+    #app{grid-template-columns:1fr 1fr;grid-template-rows:auto auto;height:auto;}
+    #playerPanel{grid-column:1 / -1;grid-row:1;}
+    .panel{max-height:70vh;}
+    #playerPanel{max-height:none;}
+  }
+  @media (max-width:700px){
+    #app{grid-template-columns:1fr;}
+    #playerPanel{grid-column:1;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Practice<span>Player</span></div>
+  <button id="micBtn" onclick="toggleMic()">🎤 Voice Off</button>
+  <span id="micState"></span>
+  <div class="spacer"></div>
+  <button class="ghost" onclick="openHelp()">Voice Cmds</button>
+  <button class="ghost" onclick="syncSave()">☁︎ Save</button>
+  <button class="ghost" onclick="syncLoad()">☁︎ Load</button>
+  <button class="ghost" onclick="openSettings()">⚙︎</button>
+</header>
+
+<div id="app">
+
+  <!-- PANEL 1 : Search & Library -->
+  <section class="panel" id="panel1">
+    <h2>1 · Find & Tag Music</h2>
+    <div class="searchRow">
+      <input id="searchBox" type="search" placeholder="Search YouTube or paste a link…"
+             onkeydown="if(event.key==='Enter')doSearch()">
+      <button class="primary" onclick="doSearch()">Search</button>
+    </div>
+    <div class="tabs">
+      <button id="tabResults" class="active" onclick="setTab('results')">Results</button>
+      <button id="tabLibL" onclick="setTab('libL')">Lincoln's</button>
+      <button id="tabLibE" onclick="setTab('libE')">Evelyn's</button>
+    </div>
+    <div class="scroll" id="panel1List"></div>
+  </section>
+
+  <!-- PANEL 2 : Session builder -->
+  <section class="panel" id="panel2">
+    <h2>2 · Today's Session</h2>
+    <div class="plSwitch">
+      <button id="plBtnL" onclick="setActivePlaylist('lincoln')">Lincoln 🎹</button>
+      <button id="plBtnE" onclick="setActivePlaylist('evelyn')">Evelyn 🎻</button>
+    </div>
+    <div class="scroll" id="sessionList"></div>
+    <div class="timerRow">
+      ⏱ <span>Stop after</span>
+      <input id="timerMin" type="number" min="0" step="1" placeholder="0" inputmode="numeric">
+      <span>min &nbsp;(0 = off)</span>
+    </div>
+    <div class="sessActions">
+      <button class="ghost" onclick="selectAll(true)">All</button>
+      <button class="ghost" onclick="selectAll(false)">None</button>
+      <button class="good" id="startBtn" onclick="startSession()">▶ Start Session</button>
+    </div>
+  </section>
+
+  <!-- PANEL 3 : Player -->
+  <section class="panel" id="playerPanel">
+    <h2>3 · Now Playing</h2>
+    <div id="playerWrap"><div id="ytplayer"></div></div>
+    <div class="nowRow">
+      <div id="nowTitle">Nothing playing yet</div>
+      <div id="timerChip"></div>
+    </div>
+    <div id="nowSub"></div>
+    <div id="nowStamps"></div>
+    <div id="lowerScroll">
+    <div class="controls">
+      <button onclick="prevTrack()" title="Previous">⏮</button>
+      <button class="primary" id="playPauseBtn" onclick="togglePlay()" title="Play/Pause">▶︎</button>
+      <button onclick="replayTrack()" title="Replay from start">↺</button>
+      <button onclick="nextTrack()" title="Next">⏭</button>
+      <button class="small" id="loopBtn" onclick="toggleLoop()">Loop: off</button>
+      <button class="small" onclick="volume(-10)">Vol −</button>
+      <button class="small" onclick="volume(10)">Vol +</button>
+      <button class="small" id="maxiBtn" onclick="toggleMaxi()">⛶ Maximize</button>
+    </div>
+
+    <!-- Metronome -->
+    <div id="metro">
+      <div class="mTop">
+        <div id="metroDot"></div>
+        <div class="mTitle">Metronome</div>
+        <div class="spacer" style="flex:1"></div>
+        <div class="bpmBig"><span id="metroBpm">90</span></div>
+        <div class="bpmUnit">BPM</div>
+      </div>
+      <div class="mRow">
+        <button onclick="metroNudge(-5)">−5</button>
+        <button onclick="metroNudge(-1)">−1</button>
+        <input id="metroSlider" type="range" min="30" max="240" value="90" oninput="metroSetBpm(this.value)">
+        <button onclick="metroNudge(1)">+1</button>
+        <button onclick="metroNudge(5)">+5</button>
+      </div>
+      <div class="mRow">
+        <button class="good mStart" id="metroBtn" onclick="metroToggle()">▶ Start</button>
+        <button class="ghost" onclick="tapTempo()" id="tapBtn">👆 Tap tempo</button>
+        <select id="metroBeats" onchange="metro.beatsPerBar=parseInt(this.value)">
+          <option value="1">1/4</option>
+          <option value="2">2/4</option>
+          <option value="3">3/4</option>
+          <option value="4" selected>4/4</option>
+          <option value="6">6/8</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="queueList"></div>
+    </div>
+  </section>
+</div>
+
+<div id="toast"></div>
+
+<!-- Settings / Help modal -->
+<div id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div id="modal"></div>
+</div>
+
+<script>
+"use strict";
+/* ============================== STATE ============================== */
+const LS_KEY = "practicePlayer.v1";
+const defaultState = () => ({
+  playlists: { lincoln: [], evelyn: [] },
+  activePlaylist: "lincoln",
+  settings: {
+    ytApiKey: "", wakeWord: "music", speakBack: true,
+    ghToken: "", ghRepo: "", ghPath: "playlists.json"
+  }
+});
+let state = loadState();
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return defaultState();
+    const s = JSON.parse(raw);
+    const d = defaultState();
+    s.settings = Object.assign(d.settings, s.settings||{});
+    s.playlists = Object.assign(d.playlists, s.playlists||{});
+    migrateTracks(s);            // add `kind` to any older tracks
+    return s;
+  }catch(e){ return defaultState(); }
+}
+function migrateTracks(s){
+  for(const k of ["lincoln","evelyn"]){
+    (s.playlists[k]||[]).forEach(t=>{
+      if(!t.kind) t.kind = "song";          // back-compat: existing songs default to "Pieces"
+      if(typeof t.repeats !== "number") t.repeats = 1;
+      if(typeof t.loop !== "boolean") t.loop = false;
+    });
+  }
+}
+function saveState(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+/* track shape: {id, title, channel, thumb, inSession, repeats, loop, kind:'technical'|'song'} */
+const plName = k => k==="lincoln" ? "Lincoln" : "Evelyn";
+
+/* ============================== TOAST / SPEECH FEEDBACK ============================== */
+let toastTimer = null;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+function say(msg){
+  toast(msg);
+  if(state.settings.speakBack && "speechSynthesis" in window){
+    try{
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(msg);
+      u.rate = 1.05; u.volume = 0.9;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+}
+
+/* ============================== PANEL 1 : SEARCH & LIBRARY ============================== */
+let currentTab = "results";
+let searchResults = [];
+
+function setTab(tab){
+  currentTab = tab;
+  for(const [id,t] of [["tabResults","results"],["tabLibL","libL"],["tabLibE","libE"]])
+    document.getElementById(id).classList.toggle("active", t===tab);
+  renderPanel1();
+}
+
+function extractVideoId(text){
+  const m = text.match(/(?:youtube\.com\/(?:watch\?.*v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+
+async function doSearch(){
+  const q = document.getElementById("searchBox").value.trim();
+  if(!q) return;
+  const vid = extractVideoId(q);
+  if(vid){ await addByUrl(vid); return; }
+  const key = state.settings.ytApiKey;
+  if(!key){ toast("Add your YouTube API key in ⚙︎ Settings first (or paste a video link)."); openSettings(); return; }
+  setTab("results");
+  document.getElementById("panel1List").innerHTML = '<div style="color:var(--muted);padding:20px;text-align:center">Searching…</div>';
+  try{
+    const url = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=15"
+      + "&q=" + encodeURIComponent(q) + "&key=" + encodeURIComponent(key);
+    const r = await fetch(url);
+    if(!r.ok){
+      const err = await r.json().catch(()=>({}));
+      throw new Error((err.error && err.error.message) || ("HTTP " + r.status));
+    }
+    const data = await r.json();
+    searchResults = (data.items||[]).map(it => ({
+      id: it.id.videoId,
+      title: decodeHtml(it.snippet.title),
+      channel: decodeHtml(it.snippet.channelTitle),
+      thumb: (it.snippet.thumbnails.medium||it.snippet.thumbnails.default).url
+    }));
+    renderPanel1();
+  }catch(e){
+    document.getElementById("panel1List").innerHTML =
+      '<div style="color:var(--danger);padding:16px;font-size:13px">Search failed: '+escapeHtml(e.message)+'</div>';
+  }
+}
+
+async function addByUrl(vid){
+  // get title via oEmbed (no API key needed)
+  let title = "YouTube video " + vid, channel = "";
+  try{
+    const r = await fetch("https://www.youtube.com/oembed?format=json&url=" +
+      encodeURIComponent("https://www.youtube.com/watch?v=" + vid));
+    if(r.ok){ const j = await r.json(); title = j.title; channel = j.author_name; }
+  }catch(e){}
+  searchResults = [{ id: vid, title, channel, thumb: "https://i.ytimg.com/vi/"+vid+"/mqdefault.jpg" }];
+  setTab("results");
+  toast("Video found — tag it to a playlist below.");
+}
+
+function decodeHtml(s){ const d = document.createElement("textarea"); d.innerHTML = s; return d.value; }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function inPlaylist(plKey, id){ return state.playlists[plKey].some(t => t.id===id); }
+
+function tagVideo(id, plKey, kind){
+  if(inPlaylist(plKey, id)){ toast("Already in "+plName(plKey)+"'s playlist"); return; }
+  const src = searchResults.find(t=>t.id===id);
+  if(!src) return;
+  state.playlists[plKey].push({ id: src.id, title: src.title, channel: src.channel,
+    thumb: src.thumb, inSession: false, repeats: 1, loop: false, kind: kind || "song" });
+  saveState(); renderPanel1(); renderPanel2();
+  toast("Added to "+plName(plKey)+"'s "+(kind==="technical"?"Technical":"Pieces")+" list ✓");
+}
+function untagVideo(id, plKey){
+  state.playlists[plKey] = state.playlists[plKey].filter(t => t.id!==id);
+  // also drop from a live queue if present
+  const qi = queue.findIndex(t=>t.id===id);
+  if(qi>=0){ queue.splice(qi,1); if(qi<qIndex) qIndex--; if(qIndex>=queue.length) qIndex=queue.length-1; renderQueue(); }
+  saveState(); renderPanel1(); renderPanel2();
+  toast("Removed from "+plName(plKey)+"'s playlist");
+}
+function removeFromSession(i){
+  const t = state.playlists[state.activePlaylist][i];
+  if(!t) return;
+  if(!confirm('Remove "'+t.title+'" from '+plName(state.activePlaylist)+"'s playlist?")) return;
+  untagVideo(t.id, state.activePlaylist);
+}
+
+function findTrack(id){
+  return searchResults.find(t=>t.id===id)
+    || state.playlists.lincoln.find(t=>t.id===id)
+    || state.playlists.evelyn.find(t=>t.id===id);
+}
+function previewVideo(id){
+  stopSessionMode();
+  const t = findTrack(id);
+  loadVideo(id, t ? t.title : "Preview");
+  document.getElementById("nowSub").textContent = "Preview — not in session";
+}
+
+function renderPanel1(){
+  const box = document.getElementById("panel1List");
+  let html = "";
+  if(currentTab==="results"){
+    if(!searchResults.length){
+      html = '<div style="color:var(--muted);padding:24px;text-align:center;font-size:13px">Search for music above,<br>or paste a YouTube link.</div>';
+    }
+    for(const t of searchResults){
+      const inL = inPlaylist("lincoln", t.id), inE = inPlaylist("evelyn", t.id);
+      html += '<div class="item">'
+        + '<img src="'+t.thumb+'" alt="">'
+        + '<div class="meta"><div class="title">'+escapeHtml(t.title)+'</div>'
+        + '<div class="chan">'+escapeHtml(t.channel)
+        + (inL?' <span class="badge L">L</span>':'') + (inE?' <span class="badge E">E</span>':'') + '</div>'
+        + '<div class="btns">'
+        + '<button onclick="previewVideo(\''+t.id+'\')">▶</button>'
+        + (inL ? '<button class="ghost" onclick="untagVideo(\''+t.id+'\',\'lincoln\')">− L</button>'
+               : '<button class="tagL" onclick="tagVideo(\''+t.id+'\',\'lincoln\',\'song\')">+ L Piece</button>'
+                +'<button class="tagL" onclick="tagVideo(\''+t.id+'\',\'lincoln\',\'technical\')">+ L Tech</button>')
+        + (inE ? '<button class="ghost" onclick="untagVideo(\''+t.id+'\',\'evelyn\')">− E</button>'
+               : '<button class="tagE" onclick="tagVideo(\''+t.id+'\',\'evelyn\',\'song\')">+ E Piece</button>'
+                +'<button class="tagE" onclick="tagVideo(\''+t.id+'\',\'evelyn\',\'technical\')">+ E Tech</button>')
+        + '</div></div></div>';
+    }
+  } else {
+    const plKey = currentTab==="libL" ? "lincoln" : "evelyn";
+    const list = state.playlists[plKey];
+    if(!list.length) html = '<div style="color:var(--muted);padding:24px;text-align:center;font-size:13px">No songs tagged for '+plName(plKey)+' yet.</div>';
+    for(const t of list){
+      const kc = (t.kind==="technical") ? "tech" : "song";
+      const kl = (t.kind==="technical") ? "Technical" : "Piece";
+      html += '<div class="item">'
+        + '<img src="'+t.thumb+'" alt="">'
+        + '<div class="meta"><div class="title">'+escapeHtml(t.title)+'</div>'
+        + '<div class="chan">'+escapeHtml(t.channel||"")+' <span class="badge '+kc+'">'+kl+'</span></div>'
+        + '<div class="btns">'
+        + '<button onclick="previewVideo(\''+t.id+'\')">▶ Preview</button>'
+        + '<button class="danger" onclick="untagVideo(\''+t.id+'\',\''+plKey+'\')">Untag</button>'
+        + '</div></div></div>';
+    }
+  }
+  box.innerHTML = html;
+}
+
+/* ============================== PANEL 2 : SESSION ============================== */
+function setActivePlaylist(plKey){
+  state.activePlaylist = plKey; saveState();
+  renderPanel2();
+}
+function renderPanel2(){
+  const plKey = state.activePlaylist;
+  document.getElementById("plBtnL").className = plKey==="lincoln" ? "activeL" : "";
+  document.getElementById("plBtnE").className = plKey==="evelyn" ? "activeE" : "";
+  const list = state.playlists[plKey];
+  const box = document.getElementById("sessionList");
+  if(!list.length){
+    box.innerHTML = '<div style="color:var(--muted);padding:24px;text-align:center;font-size:13px">Tag some songs in Panel 1 first.</div>';
+    return;
+  }
+  // Two groups: Technical (warm-ups) then Pieces (songs). Reorder happens within a group.
+  let html = "";
+  html += renderKindGroup(list, "technical", "🎼 Technical / Warm-ups", "tech");
+  html += renderKindGroup(list, "song",      "🎵 Pieces / Songs",      "song");
+  box.innerHTML = html;
+}
+function renderKindGroup(list, kind, label, cls){
+  const idxs = list.map((t,i)=>i).filter(i=>(list[i].kind||"song")===kind);
+  if(!idxs.length) return "";
+  let h = '<div class="kindHdr '+cls+'"><span>'+label+'</span><span class="line"></span><span>'+idxs.length+'</span></div>';
+  idxs.forEach((i,pos)=>{
+    const t = list[i];
+    const isFirst = pos===0, isLast = pos===idxs.length-1;
+    h += '<div class="sessItem'+(t.inSession?' selected':'')+'">'
+      + '<div class="top">'
+      + '<input type="checkbox" '+(t.inSession?'checked':'')+' onchange="toggleInSession('+i+')">'
+      + '<div class="title">'+escapeHtml(t.title)+'</div></div>'
+      + '<div class="repRow">'
+      + '<button class="mv" '+(isFirst?'disabled':'')+' onclick="moveItem('+i+',-1)" title="Move up">▲</button>'
+      + '<button class="mv" '+(isLast?'disabled':'')+' onclick="moveItem('+i+',1)" title="Move down">▼</button>'
+      + '<button onclick="changeRepeats('+i+',-1)">−</button>'
+      + '<span class="repVal">'+(t.loop ? "∞ loop" : ("×"+t.repeats))+'</span>'
+      + '<button onclick="changeRepeats('+i+',1)">+</button>'
+      + '<button class="loopBtn'+(t.loop?' on':'')+'" onclick="toggleItemLoop('+i+')">∞</button>'
+      + '<button class="kindBtn '+(kind==="technical"?"tech":"song")+'" onclick="toggleKind('+i+')">'
+        + (kind==="technical"?"Tech":"Piece")+'</button>'
+      + '<button class="danger rm" onclick="removeFromSession('+i+')" title="Remove from playlist">🗑</button>'
+      + '</div></div>';
+  });
+  return h;
+}
+function toggleInSession(i){
+  const t = state.playlists[state.activePlaylist][i];
+  t.inSession = !t.inSession; saveState(); renderPanel2();
+}
+function changeRepeats(i,d){
+  const t = state.playlists[state.activePlaylist][i];
+  t.loop = false;
+  t.repeats = Math.min(50, Math.max(1, (t.repeats||1)+d));
+  saveState(); renderPanel2();
+}
+function toggleItemLoop(i){
+  const t = state.playlists[state.activePlaylist][i];
+  t.loop = !t.loop; saveState(); renderPanel2();
+}
+function toggleKind(i){
+  const t = state.playlists[state.activePlaylist][i];
+  t.kind = (t.kind==="technical") ? "song" : "technical";
+  saveState(); renderPanel2();
+}
+function moveItem(i, dir){
+  const arr = state.playlists[state.activePlaylist];
+  const kind = arr[i].kind || "song";
+  let j = i + dir;
+  while(j>=0 && j<arr.length && (arr[j].kind||"song")!==kind) j += dir; // skip past the other group
+  if(j<0 || j>=arr.length) return;
+  const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  saveState(); renderPanel2(); renderPanel1();
+}
+function selectAll(v){
+  state.playlists[state.activePlaylist].forEach(t=>t.inSession=v);
+  saveState(); renderPanel2();
+}
+
+/* ============================== PANEL 3 : PLAYER ============================== */
+let ytPlayer = null, ytReady = false;
+let queue = [];          // copies of selected tracks (+ runtime: sessionPlays)
+let qIndex = -1;         // current index in queue
+let playCount = 0;       // plays completed in the CURRENT repeat-cycle for current track
+let sessionActive = false;
+let globalLoop = false;  // manual loop override toggled by button/voice
+let pendingVideo = null;
+
+const tag = document.createElement("script");
+tag.src = "https://www.youtube.com/iframe_api";
+document.head.appendChild(tag);
+function onYouTubeIframeAPIReady(){
+  const originOk = (location.protocol==="http:" || location.protocol==="https:");
+  ytPlayer = new YT.Player("ytplayer", {
+    width:"100%", height:"100%",
+    playerVars: Object.assign({ playsinline:1, rel:0, modestbranding:1 }, originOk ? { origin: location.origin } : {}),
+    events:{
+      onReady: ()=>{ ytReady = true; if(pendingVideo){ loadVideo(pendingVideo.id, pendingVideo.title); pendingVideo=null; } },
+      onStateChange: onPlayerState,
+      onError: onPlayerError
+    }
+  });
+}
+window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+
+function loadVideo(id, title){
+  if(!ytReady){ pendingVideo = {id,title}; return; }
+  ytPlayer.loadVideoById(id);
+  document.getElementById("nowTitle").textContent = title || "";
+  updatePlayBtn(true);
+}
+function onPlayerState(e){
+  if(e.data === YT.PlayerState.ENDED) handleTrackEnd();
+  if(e.data === YT.PlayerState.PLAYING) updatePlayBtn(true);
+  if(e.data === YT.PlayerState.PAUSED) updatePlayBtn(false);
+}
+function onPlayerError(e){
+  const code = e.data;
+  const map = {
+    2:"Invalid video link",
+    5:"Playback error in this browser",
+    100:"Video unavailable, private, or deleted",
+    101:"The owner doesn't allow this video to be embedded",
+    150:"The owner doesn't allow this video to be embedded",
+    153:"Playback blocked — run the app from a web address (http://localhost), not as a file"
+  };
+  const msg = map[code] || ("Player error " + code);
+  document.getElementById("nowSub").textContent = "⚠ " + msg;
+  if(code===153 || location.protocol==="file:"){
+    toast("YouTube blocked playback because the page was opened as a file. Run it through the local server (see Jen's note).");
+    return;
+  }
+  // Unplayable video inside a running session: skip to the next one automatically
+  if(sessionActive){ toast("Skipping a video that can't be embedded…"); setTimeout(()=>nextTrack(true), 1400); }
+}
+function updatePlayBtn(playing){
+  document.getElementById("playPauseBtn").textContent = playing ? "⏸" : "▶︎";
+}
+
+async function startSession(){
+  // Build queue: selected Technical first, then selected Pieces (each in playlist order)
+  const all = state.playlists[state.activePlaylist].filter(t=>t.inSession);
+  const tech = all.filter(t=>(t.kind||"song")==="technical");
+  const songs = all.filter(t=>(t.kind||"song")!=="technical");
+  const sel = [...tech, ...songs];
+  if(!sel.length){ toast("Tick at least one song in Panel 2 first."); return; }
+  queue = sel.map(t=>({ ...t, sessionPlays: 0 }));
+  qIndex = 0; playCount = 0; sessionActive = true; globalLoop = false;
+  updateLoopBtn();
+
+  // Timer: optionally fit repeats to a time limit, and always hard-stop at the limit
+  const mins = parseFloat(document.getElementById("timerMin").value) || 0;
+  clearSessionTimer();
+  if(mins > 0){
+    await applyTimer(mins);
+  } else {
+    document.getElementById("timerChip").style.display = "none";
+  }
+
+  playCurrent();
+  say("Session started for " + plName(state.activePlaylist));
+}
+function stopSessionMode(){ sessionActive = false; clearSessionTimer(); renderQueue(); }
+
+function playCurrent(){
+  if(qIndex<0 || qIndex>=queue.length){ endSession(); return; }
+  const t = queue[qIndex];
+  playCount = 0;
+  loadVideo(t.id, t.title);
+  updateNowSub();
+  updateNowStamps(false);
+  renderQueue();
+}
+function updateNowSub(){
+  const sub = document.getElementById("nowSub");
+  if(!sessionActive || qIndex<0){ return; }
+  const t = queue[qIndex];
+  if(globalLoop || t.loop) sub.textContent = "Looping ∞ · song " + (qIndex+1) + " of " + queue.length;
+  else sub.textContent = "Play " + (playCount+1) + " of " + t.repeats + " · song " + (qIndex+1) + " of " + queue.length;
+}
+function updateNowStamps(animate){
+  const el = document.getElementById("nowStamps");
+  if(!el) return;
+  if(!sessionActive || qIndex<0){ el.style.display="none"; el.innerHTML=""; return; }
+  const t = queue[qIndex];
+  const done = t.sessionPlays || 0;
+  let hearts = "";
+  if(done>0){
+    const n = Math.min(done, 12);
+    hearts = "❤️".repeat(Math.max(0, n-1));
+    hearts += '<span class="'+(animate?"pop":"")+'">❤️</span>';
+    if(done>12) hearts += ' <span class="moreHearts">×'+done+'</span>';
+  }
+  let cap;
+  if(t.loop || globalLoop) cap = "looping ∞";
+  else {
+    const togo = Math.max(0, t.repeats - playCount);
+    cap = togo>0 ? ("play "+(playCount+1)+" of "+t.repeats+" · "+togo+" to go")
+                 : ("all "+t.repeats+" done! 🎉");
+  }
+  el.style.display = "flex";
+  el.innerHTML = '<span class="heartRow">'
+      + (hearts || '<span class="noHearts">your first ❤️ lands when this play finishes</span>')
+      + '</span><span class="stampCap">'+cap+'</span>';
+}
+function handleTrackEnd(){
+  if(!sessionActive){
+    if(globalLoop && ytPlayer){ ytPlayer.seekTo(0); ytPlayer.playVideo(); }
+    return;
+  }
+  const t = queue[qIndex];
+  playCount++;
+  t.sessionPlays = (t.sessionPlays||0) + 1;   // completion stamp tally
+  renderQueue();                              // update stamps + remaining live
+  updateNowStamps(true);                      // pop a fresh ❤️ under Now Playing
+  if(globalLoop || t.loop){ ytPlayer.seekTo(0); ytPlayer.playVideo(); updateNowSub(); return; }
+  if(playCount < t.repeats){
+    ytPlayer.seekTo(0); ytPlayer.playVideo(); updateNowSub();
+  } else {
+    nextTrack(true);
+  }
+}
+function endSession(){
+  sessionActive = false; clearSessionTimer(); qIndex = -1;
+  document.getElementById("nowSub").textContent = "Session finished 🎉";
+  document.getElementById("timerChip").style.display = "none";
+  say("Great practice! Session finished.");
+  renderQueue();
+  updateNowStamps();
+}
+function nextTrack(auto){
+  if(!queue.length) return;
+  if(qIndex < queue.length-1){ qIndex++; playCount=0; playCurrent(); if(!auto) say("Next song"); }
+  else if(auto){
+    // If a timer is still running, loop the whole set instead of ending
+    if(sessionTimer.endAt && Date.now() < sessionTimer.endAt){
+      qIndex = 0; playCount = 0; playCurrent();
+    } else {
+      endSession();
+    }
+  }
+  else { say("That was the last song"); }
+}
+function prevTrack(){
+  if(!queue.length) return;
+  if(qIndex > 0){ qIndex--; playCount=0; playCurrent(); say("Previous song"); }
+  else { replayTrack(); }
+}
+function replayTrack(){
+  if(ytPlayer && ytReady){ ytPlayer.seekTo(0); ytPlayer.playVideo(); updateNowSub(); }
+}
+function togglePlay(){
+  if(!ytPlayer || !ytReady) return;
+  const s = ytPlayer.getPlayerState();
+  if(s === YT.PlayerState.PLAYING) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
+}
+function pausePlay(){ if(ytPlayer && ytReady) ytPlayer.pauseVideo(); }
+function resumePlay(){ if(ytPlayer && ytReady) ytPlayer.playVideo(); }
+function toggleLoop(force){
+  globalLoop = (typeof force === "boolean") ? force : !globalLoop;
+  updateLoopBtn(); updateNowSub();
+}
+function updateLoopBtn(){
+  const b = document.getElementById("loopBtn");
+  b.textContent = "Loop: " + (globalLoop ? "ON" : "off");
+  b.classList.toggle("good", globalLoop);
+}
+function setRepeatsForCurrent(n){
+  if(sessionActive && qIndex>=0){
+    queue[qIndex].repeats = n; queue[qIndex].loop = false; globalLoop = false;
+    if(playCount >= n) playCount = n - 1 < 0 ? 0 : playCount; // keep what's done, just extend target
+    updateLoopBtn(); updateNowSub(); renderQueue();
+    return true;
+  }
+  return false;
+}
+
+/* ---- Volume + voice ducking (Request 1) ---- */
+let preDuckVolume = null;     // remembered "real" volume while ducked
+let duckRestoreTimer = null;
+function duckForCommand(){
+  if(!ytPlayer || !ytReady) return;
+  if(preDuckVolume === null){ preDuckVolume = ytPlayer.getVolume(); }
+  ytPlayer.setVolume(Math.round(preDuckVolume * 0.5));   // drop to 50% so the mic hears the command
+  document.getElementById("micBtn").classList.add("ducking");
+}
+function restoreVolumeSoon(){
+  clearTimeout(duckRestoreTimer);
+  duckRestoreTimer = setTimeout(()=>{
+    if(ytPlayer && ytReady && preDuckVolume !== null){ ytPlayer.setVolume(Math.round(preDuckVolume)); }
+    preDuckVolume = null;
+    document.getElementById("micBtn").classList.remove("ducking");
+  }, 1800);
+}
+function volume(d){
+  if(!ytPlayer || !ytReady) return;
+  // If ducked, change the underlying baseline so the new level survives the restore
+  let base = (preDuckVolume!==null) ? preDuckVolume : ytPlayer.getVolume();
+  base = Math.min(100, Math.max(0, base + d));
+  if(preDuckVolume!==null){ preDuckVolume = base; ytPlayer.setVolume(Math.round(base*0.5)); }
+  else ytPlayer.setVolume(Math.round(base));
+  toast("Volume "+Math.round(base)+"%");
+}
+
+function jumpTo(n){ // 1-based
+  if(!queue.length) return;
+  if(n>=1 && n<=queue.length){ qIndex = n-1; playCount=0; playCurrent(); say("Playing song "+n); }
+  else say("There are only "+queue.length+" songs in this session");
+}
+function renderQueue(){
+  const box = document.getElementById("queueList");
+  if(!queue.length){ box.innerHTML=""; return; }
+  let html = "";
+  queue.forEach((t,i)=>{
+    const isCur = (i===qIndex && sessionActive);
+    const kind = (t.kind==="technical") ? "tech" : "song";
+    const kindLbl = (t.kind==="technical") ? "Tech" : "Piece";
+    // remaining repeats badge
+    let remainBadge = "";
+    if(t.loop || globalLoop){
+      remainBadge = '<span class="remain">∞</span>';
+    } else {
+      const remaining = isCur ? Math.max(0, t.repeats - playCount) : t.repeats;
+      remainBadge = '<span class="remain'+(isCur && remaining===0?' done':'')+'">'
+        + (isCur ? (remaining + " left") : ("×"+t.repeats)) + '</span>';
+    }
+    // completion stamps for this session
+    const plays = t.sessionPlays||0;
+    let stamps = "";
+    if(plays>0){
+      const stars = "❤️".repeat(Math.min(plays,8));
+      stamps = '<span class="stamps">'+stars+'</span>'
+             + (plays>8 ? '<span class="stampsNum">×'+plays+'</span>' : '');
+    }
+    html += '<div class="qItem'+(isCur?' current':'')+'" onclick="jumpTo('+(i+1)+')">'
+      + '<span class="n">'+(i+1)+'</span>'
+      + '<div class="body">'
+        + '<div class="t">'+escapeHtml(t.title)+'</div>'
+        + '<div class="sub">'
+          + '<span class="kindTag '+kind+'">'+kindLbl+'</span>'
+          + remainBadge
+          + (stamps ? stamps : '<span class="stampsNum" style="color:var(--muted)">not played yet</span>')
+        + '</div>'
+      + '</div></div>';
+  });
+  box.innerHTML = html;
+}
+
+/* ---- Practice timer (Request 3) ---- */
+let sessionTimer = { endAt: 0, interval: null };
+function clearSessionTimer(){
+  sessionTimer.endAt = 0;
+  if(sessionTimer.interval){ clearInterval(sessionTimer.interval); sessionTimer.interval = null; }
+}
+function parseISODuration(d){ // "PT#H#M#S" -> seconds
+  const m = String(d).match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if(!m) return 0;
+  return (parseInt(m[1]||0)*3600) + (parseInt(m[2]||0)*60) + parseInt(m[3]||0);
+}
+async function fetchDurations(ids){
+  const key = state.settings.ytApiKey;
+  if(!key || !ids.length) return null;
+  try{
+    const url = "https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id="
+      + ids.join(",") + "&key=" + encodeURIComponent(key);
+    const r = await fetch(url);
+    if(!r.ok) return null;
+    const j = await r.json();
+    const map = {};
+    (j.items||[]).forEach(it=> map[it.id] = parseISODuration(it.contentDetails.duration));
+    return map;
+  }catch(e){ return null; }
+}
+async function applyTimer(mins){
+  const totalSec = Math.round(mins*60);
+  sessionTimer.endAt = Date.now() + totalSec*1000;
+
+  // Try to fit repeats to the time limit using real durations
+  const durMap = await fetchDurations([...new Set(queue.map(t=>t.id))]);
+  if(durMap){
+    const onePass = queue.reduce((s,t)=> s + (durMap[t.id]||0), 0);
+    if(onePass > 0){
+      const reps = Math.max(1, Math.floor(totalSec / onePass));
+      queue.forEach(t=>{ t.repeats = reps; t.loop = false; });
+      const fitMin = Math.round((onePass*reps)/60);
+      say("Timer "+Math.round(mins)+" minutes — playing the set "+reps+(reps===1?" time":" times")+" (~"+fitMin+" min). It will stop at the timer.");
+    } else {
+      say("Timer set for "+Math.round(mins)+" minutes. I'll loop the set until time's up.");
+    }
+  } else {
+    // No API key / durations unknown: just loop the whole set until the timer expires
+    say("Timer set for "+Math.round(mins)+" minutes. I'll loop the set until time's up.");
+  }
+  // live countdown + hard stop
+  sessionTimer.interval = setInterval(tickTimer, 500);
+  tickTimer();
+}
+function tickTimer(){
+  const chip = document.getElementById("timerChip");
+  if(!sessionTimer.endAt){ chip.style.display="none"; return; }
+  let remain = Math.max(0, sessionTimer.endAt - Date.now());
+  const s = Math.ceil(remain/1000);
+  const mm = Math.floor(s/60), ss = s%60;
+  chip.style.display = "inline-block";
+  chip.textContent = "⏱ " + mm + ":" + String(ss).padStart(2,"0");
+  chip.className = (s<=30) ? "warn" : "live";
+  if(remain<=0){
+    clearSessionTimer();
+    if(ytPlayer && ytReady) ytPlayer.pauseVideo();
+    document.getElementById("nowSub").textContent = "Time's up — great practice! ⏱🎉";
+    chip.style.display="none";
+    say("Time's up! Great practice.");
+    sessionActive = false; renderQueue(); updateNowStamps();
+  }
+}
+
+/* maximize / minimize */
+let isMaxi = false;
+function toggleMaxi(force){
+  isMaxi = (typeof force === "boolean") ? force : !isMaxi;
+  const panel = document.getElementById("playerPanel");
+  panel.classList.toggle("maxi", isMaxi);
+  document.getElementById("maxiBtn").textContent = isMaxi ? "🗗 Minimize" : "⛶ Maximize";
+  try{
+    if(isMaxi){
+      const el = panel;
+      if(el.requestFullscreen) el.requestFullscreen();
+      else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    } else {
+      if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+      else if(document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  }catch(e){}
+}
+document.addEventListener("fullscreenchange", ()=>{ if(!document.fullscreenElement && isMaxi){ isMaxi=false; document.getElementById("playerPanel").classList.remove("maxi"); document.getElementById("maxiBtn").textContent="⛶ Maximize"; } });
+
+/* ============================== METRONOME (Request 9) ============================== */
+let audioCtx = null;
+const metro = { on:false, bpm:90, beatsPerBar:4, accent:true, nextTime:0, beat:0, timer:null };
+function ensureAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended") audioCtx.resume();
+}
+function scheduleClick(time, accent){
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.frequency.value = accent ? 1600 : 1000;
+  g.gain.setValueAtTime(0.0001, time);
+  g.gain.exponentialRampToValueAtTime(accent ? 0.9 : 0.55, time + 0.001);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + 0.05);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(time); o.stop(time + 0.06);
+  // visual blink synced to audio time
+  const delay = Math.max(0, (time - audioCtx.currentTime) * 1000);
+  setTimeout(()=>blinkDot(accent), delay);
+}
+function blinkDot(accent){
+  const dot = document.getElementById("metroDot");
+  dot.classList.remove("beat","accent"); void dot.offsetWidth;
+  dot.classList.add(accent ? "accent" : "beat");
+  setTimeout(()=>dot.classList.remove("beat","accent"), 110);
+}
+function metroScheduler(){
+  const lookahead = 0.12;
+  while(metro.nextTime < audioCtx.currentTime + lookahead){
+    const accent = metro.accent && (metro.beat % metro.beatsPerBar === 0);
+    scheduleClick(metro.nextTime, accent);
+    metro.nextTime += 60 / metro.bpm;
+    metro.beat++;
+  }
+}
+function metroStart(){
+  ensureAudio();
+  if(metro.on) return;
+  metro.on = true; metro.beat = 0; metro.nextTime = audioCtx.currentTime + 0.06;
+  metro.timer = setInterval(metroScheduler, 25);
+  updateMetroBtn();
+}
+function metroStop(){
+  metro.on = false;
+  clearInterval(metro.timer); metro.timer = null;
+  document.getElementById("metroDot").classList.remove("beat","accent");
+  updateMetroBtn();
+}
+function metroToggle(){ metro.on ? metroStop() : metroStart(); }
+function updateMetroBtn(){
+  const b = document.getElementById("metroBtn");
+  b.textContent = metro.on ? "■ Stop" : "▶ Start";
+  b.className = metro.on ? "danger mStart" : "good mStart";
+}
+function metroSetBpm(v){
+  metro.bpm = Math.min(240, Math.max(30, Math.round(v)));
+  document.getElementById("metroBpm").textContent = metro.bpm;
+  document.getElementById("metroSlider").value = metro.bpm;
+}
+function metroNudge(d){ metroSetBpm(metro.bpm + d); }
+let tapTimes = [];
+function tapTempo(){
+  ensureAudio();
+  const now = performance.now();
+  tapTimes = tapTimes.filter(t => now - t < 2200);
+  tapTimes.push(now);
+  if(tapTimes.length >= 2){
+    let sum = 0;
+    for(let i=1;i<tapTimes.length;i++) sum += (tapTimes[i]-tapTimes[i-1]);
+    const avg = sum / (tapTimes.length-1);
+    metroSetBpm(60000 / avg);
+  }
+}
+
+/* ============================== VOICE CONTROL ============================== */
+let recog = null, micOn = false, restartTimer = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function toggleMic(){
+  if(!SR){ toast("Speech recognition isn't supported in this browser. On iPad use Safari (iPadOS 14.5+)."); return; }
+  micOn ? stopMic() : startMic();
+}
+function startMic(){
+  try{
+    recog = new SR();
+    recog.continuous = true;
+    recog.interimResults = true;        // lets us duck the music as soon as the wake word is heard
+    recog.lang = "en-US";
+    recog.onresult = (ev)=>{
+      const wake = (state.settings.wakeWord||"music").toLowerCase().trim();
+      for(let i=ev.resultIndex;i<ev.results.length;i++){
+        const res = ev.results[i];
+        const text = res[0].transcript.trim().toLowerCase();
+        if(!res.isFinal){
+          // duck early on interim hit so the command itself is heard over the music
+          if(text.includes(wake)) duckForCommand();
+          continue;
+        }
+        document.getElementById("micState").textContent = "“"+text+"”";
+        handleVoice(text);
+      }
+    };
+    recog.onend = ()=>{ // iOS stops the mic often — auto-restart while toggled on
+      if(micOn){ clearTimeout(restartTimer); restartTimer = setTimeout(()=>{ try{recog.start();}catch(e){} }, 400); }
+    };
+    recog.onerror = (e)=>{
+      if(e.error==="not-allowed" || e.error==="service-not-allowed"){
+        stopMic(); toast("Microphone blocked. Allow mic access in Safari settings (aA icon → Website Settings).");
+      }
+    };
+    recog.start();
+    micOn = true;
+    const b = document.getElementById("micBtn");
+    b.classList.add("on"); b.textContent = "🎤 Listening";
+    document.getElementById("micState").textContent = 'Say “'+state.settings.wakeWord+'” + a command';
+  }catch(e){ toast("Couldn't start microphone: "+e.message); }
+}
+function stopMic(){
+  micOn = false;
+  clearTimeout(restartTimer);
+  if(recog){ try{recog.stop();}catch(e){} recog = null; }
+  const b = document.getElementById("micBtn");
+  b.classList.remove("on","ducking"); b.textContent = "🎤 Voice Off";
+  document.getElementById("micState").textContent = "";
+  // make sure music isn't left ducked
+  clearTimeout(duckRestoreTimer);
+  if(ytPlayer && ytReady && preDuckVolume!==null){ ytPlayer.setVolume(Math.round(preDuckVolume)); }
+  preDuckVolume = null;
+}
+
+const NUMBER_WORDS = {a:1,one:1,once:1,two:2,twice:2,three:3,thrice:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+  eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20};
+function parseNumber(s){
+  if(s==null) return null;
+  s = String(s).trim();
+  if(/^\d+$/.test(s)) return parseInt(s,10);
+  return NUMBER_WORDS[s] || null;
+}
+
+function handleVoice(text){
+  const wake = (state.settings.wakeWord||"music").toLowerCase().trim();
+  const idx = text.indexOf(wake);
+  if(idx === -1) return;                       // ignore speech without wake word
+  duckForCommand();                            // ensure ducked while we act
+  let cmd = text.slice(idx + wake.length).replace(/^[\s,.:;!-]+/,"").trim();
+  if(!cmd){ say("Yes? Say a command after the wake word."); restoreVolumeSoon(); return; }
+  runCommand(cmd);
+  restoreVolumeSoon();                         // bring the music back up after acting
+}
+
+function runCommand(cmd){
+  const has = (...words) => words.some(w => cmd.includes(w));
+  let m;
+
+  // METRONOME (check before generic numbers)
+  if(has("metronome","click track","beat")){
+    if(has("off","stop")){ metroStop(); say("Metronome off"); return; }
+    m = cmd.match(/(\d{2,3}|\w+)\s*(?:bpm|beats)?/);
+    const n = m ? parseNumber(m[1]) : null;
+    if(n && n>=30 && n<=240){ metroSetBpm(n); if(!metro.on) metroStart(); say("Metronome "+n); return; }
+    metroStart(); say("Metronome on at "+metro.bpm); return;
+  }
+  if(has("faster","speed up","quicker") && (metro.on || has("metronome"))){ metroNudge(5); say("Faster, "+metro.bpm); return; }
+  if(has("slower","slow down") && (metro.on || has("metronome"))){ metroNudge(-5); say("Slower, "+metro.bpm); return; }
+
+  // REPEAT N TIMES (Request 5) — tolerant of filler words: it/this/the/song/track/piece
+  m = cmd.match(/(?:repeat|play|do)\s+(?:(?:this|it|that|the|a|song|track|piece|tune)\s+)*(\w+)\s+times?/)
+   || cmd.match(/(?:repeat|loop)\s+(?:(?:this|it|that|the|song|track|piece)\s+)*(\w+)\b/)
+   || cmd.match(/(?:set\s+)?repeats?\s+(?:to\s+)?(\w+)/)
+   || cmd.match(/^(\w+)\s+times?$/);
+  if(m){
+    const n = parseNumber(m[1]);
+    if(n){
+      if(setRepeatsForCurrent(n)) say("Repeating "+n+(n===1?" time":" times"));
+      else say("Start a session first, then say repeat "+n+" times");
+      return;
+    }
+  }
+
+  if(m = cmd.match(/(?:play|go to|jump to|skip to)\s+(?:song\s+|number\s+|track\s+|to\s+)?(\w+)/)){
+    const n = parseNumber(m[1]);
+    if(n){ jumpTo(n); return; }
+  }
+  if(has("loop off","stop loop","stop looping","no loop")){ toggleLoop(false); say("Loop off"); return; }
+  if(has("loop")){ toggleLoop(true); say("Looping this song"); return; }
+  if(has("again","replay","restart","from the top","start over")){ replayTrack(); say("From the top"); return; }
+  if(has("minimize","minimise","small screen","exit full")){ toggleMaxi(false); say("Minimized"); return; }
+  if(has("full screen","fullscreen","maximize","maximise","big screen")){ toggleMaxi(true); say("Maximized"); return; }
+  if(has("start session","start practice","begin")){ startSession(); return; }
+  if(has("pause","stop")){ pausePlay(); say("Paused"); return; }
+  if(has("resume","continue","play")){ resumePlay(); say("Playing"); return; }
+  if(has("next","skip")){ nextTrack(); return; }
+  if(has("previous","back","last song")){ prevTrack(); return; }
+  if(has("louder","volume up","turn it up")){ volume(15); return; }
+  if(has("quieter","softer","volume down","turn it down")){ volume(-15); return; }
+  if(has("help","what can i say")){ openHelp(); return; }
+  say("Sorry, I didn't catch that command");
+}
+
+/* ============================== GITHUB SYNC ============================== */
+function ghConfigured(){ return state.settings.ghToken && state.settings.ghRepo; }
+function ghHeaders(){
+  return { "Authorization": "Bearer " + state.settings.ghToken,
+           "Accept": "application/vnd.github+json",
+           "X-GitHub-Api-Version": "2022-11-28" };
+}
+function ghUrl(){
+  return "https://api.github.com/repos/" + state.settings.ghRepo +
+         "/contents/" + (state.settings.ghPath || "playlists.json");
+}
+async function syncSave(){
+  if(!ghConfigured()){ toast("Set your GitHub token and repo in ⚙︎ Settings first."); openSettings(); return; }
+  toast("Saving to GitHub…");
+  try{
+    let sha;
+    const g = await fetch(ghUrl(), {headers: ghHeaders()});
+    if(g.ok) sha = (await g.json()).sha;
+    const payload = JSON.stringify({ savedAt: new Date().toISOString(), playlists: state.playlists }, null, 2);
+    const content = btoa(unescape(encodeURIComponent(payload)));
+    const body = { message: "Update playlists from Practice Player", content };
+    if(sha) body.sha = sha;
+    const r = await fetch(ghUrl(), { method:"PUT", headers: ghHeaders(), body: JSON.stringify(body) });
+    if(!r.ok){ const err = await r.json().catch(()=>({})); throw new Error(err.message || ("HTTP "+r.status)); }
+    toast("Playlists saved to GitHub ✓");
+  }catch(e){ toast("GitHub save failed: " + e.message); }
+}
+async function syncLoad(){
+  if(!ghConfigured()){ toast("Set your GitHub token and repo in ⚙︎ Settings first."); openSettings(); return; }
+  toast("Loading from GitHub…");
+  try{
+    const r = await fetch(ghUrl(), {headers: ghHeaders()});
+    if(!r.ok) throw new Error(r.status===404 ? "No saved file found yet — press ☁︎ Save first." : "HTTP "+r.status);
+    const j = await r.json();
+    const data = JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,"")))));
+    if(data.playlists){
+      state.playlists = Object.assign({lincoln:[],evelyn:[]}, data.playlists);
+      migrateTracks(state);
+      saveState(); renderPanel1(); renderPanel2();
+      toast("Playlists loaded from GitHub ✓");
+    } else throw new Error("File format not recognized");
+  }catch(e){ toast("GitHub load failed: " + e.message); }
+}
+
+/* ============================== SETTINGS & HELP MODALS ============================== */
+function openSettings(){
+  const s = state.settings;
+  document.getElementById("modal").innerHTML =
+    '<h3>⚙︎ Settings</h3>'
+    + '<label>YouTube Data API key (for in-app search + timer fitting)</label>'
+    + '<input id="set_ytkey" value="'+escapeHtml(s.ytApiKey)+'" placeholder="AIza…" autocapitalize="off" autocorrect="off">'
+    + '<div class="hint">Get one free at console.cloud.google.com → APIs → YouTube Data API v3 → Credentials. The key also lets the timer read song lengths to fit repeats.</div>'
+    + '<label>Wake word for voice commands</label>'
+    + '<input id="set_wake" value="'+escapeHtml(s.wakeWord)+'" placeholder="music">'
+    + '<div class="hint">Say this word before each command, e.g. “music, next”. Pick a word that won\'t appear in song lyrics playing nearby.</div>'
+    + '<label><input type="checkbox" id="set_speak" style="width:auto" '+(s.speakBack?'checked':'')+'> Speak confirmations out loud</label>'
+    + '<h3 style="margin-top:22px">☁︎ GitHub sync</h3>'
+    + '<label>Personal access token (fine-grained, Contents read/write)</label>'
+    + '<input id="set_ghtoken" type="password" value="'+escapeHtml(s.ghToken)+'" placeholder="github_pat_…" autocapitalize="off">'
+    + '<label>Repository (owner/repo)</label>'
+    + '<input id="set_ghrepo" value="'+escapeHtml(s.ghRepo)+'" placeholder="sunny/practice-player" autocapitalize="off" autocorrect="off">'
+    + '<label>File path in repo</label>'
+    + '<input id="set_ghpath" value="'+escapeHtml(s.ghPath)+'" placeholder="playlists.json" autocapitalize="off">'
+    + '<div class="row">'
+    + '<button class="primary" onclick="saveSettings()">Save settings</button>'
+    + '<button class="ghost" onclick="exportBackup()">⬇ Export backup file</button>'
+    + '<button class="ghost" onclick="document.getElementById(\'importFile\').click()">⬆ Import backup</button>'
+    + '<button class="ghost" onclick="closeModal()">Close</button>'
+    + '</div>'
+    + '<input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">';
+  document.getElementById("modalBg").classList.add("show");
+}
+function saveSettings(){
+  const s = state.settings;
+  s.ytApiKey = document.getElementById("set_ytkey").value.trim();
+  s.wakeWord = document.getElementById("set_wake").value.trim().toLowerCase() || "music";
+  s.speakBack = document.getElementById("set_speak").checked;
+  s.ghToken = document.getElementById("set_ghtoken").value.trim();
+  s.ghRepo = document.getElementById("set_ghrepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,"");
+  s.ghPath = document.getElementById("set_ghpath").value.trim() || "playlists.json";
+  saveState(); closeModal(); toast("Settings saved ✓");
+  if(micOn){ document.getElementById("micState").textContent = 'Say “'+s.wakeWord+'” + a command'; }
+}
+function exportBackup(){
+  const blob = new Blob([JSON.stringify({playlists: state.playlists}, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "practice-player-backup.json";
+  a.click();
+}
+function importBackup(ev){
+  const f = ev.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const data = JSON.parse(rd.result);
+      if(data.playlists){ state.playlists = Object.assign({lincoln:[],evelyn:[]}, data.playlists);
+        migrateTracks(state);
+        saveState(); renderPanel1(); renderPanel2(); closeModal(); toast("Backup imported ✓"); }
+      else toast("File format not recognized");
+    }catch(e){ toast("Couldn't read that file"); }
+  };
+  rd.readAsText(f);
+}
+function openHelp(){
+  const w = escapeHtml(state.settings.wakeWord || "music");
+  document.getElementById("modal").innerHTML =
+    '<h3>🎤 Voice commands</h3>'
+    + '<div class="hint" style="margin-bottom:10px">Turn the mic on (top-left), then say the wake word <b>“'+w+'”</b> followed by a command. The music dips to 50% while it listens, then comes back up.</div>'
+    + '<div id="voiceHelp">'
+    + '<b>“'+w+', play”</b> / <b>“'+w+', pause”</b> / <b>“'+w+', stop”</b><br>'
+    + '<b>“'+w+', next”</b> · <b>“'+w+', previous”</b> · <b>“'+w+', again”</b> (replay from start)<br>'
+    + '<b>“'+w+', loop”</b> · <b>“'+w+', loop off”</b><br>'
+    + '<b>“'+w+', repeat five times”</b> — also understands “repeat it 5 times”, “play this three times”, “5 times”<br>'
+    + '<b>“'+w+', play number 3”</b> — jump to song 3 in the session<br>'
+    + '<b>“'+w+', louder”</b> · <b>“'+w+', quieter”</b><br>'
+    + '<b>“'+w+', metronome 90”</b> · <b>“'+w+', metronome off”</b> · <b>“'+w+', faster / slower”</b><br>'
+    + '<b>“'+w+', full screen”</b> · <b>“'+w+', minimize”</b><br>'
+    + '<b>“'+w+', start session”</b>'
+    + '</div>'
+    + '<div class="row"><button class="primary" onclick="closeModal()">Got it</button></div>';
+  document.getElementById("modalBg").classList.add("show");
+}
+function closeModal(){ document.getElementById("modalBg").classList.remove("show"); }
+
+/* ============================== INIT ============================== */
+renderPanel1(); renderPanel2(); updateLoopBtn(); updateMetroBtn();
+setActivePlaylist(state.activePlaylist);
+if(location.protocol === "file:"){
+  setTimeout(()=>toast("Opened as a file — YouTube playback needs http://localhost (search still works). See Jen's note."), 900);
+}
+</script>
+</body>
+</html>
