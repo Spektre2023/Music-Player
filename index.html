@@ -105,6 +105,7 @@
     border:1px solid var(--line);white-space:nowrap;display:none;}
   #timerChip.live{background:var(--accent);color:#fff;border-color:transparent;}
   #timerChip.warn{background:var(--danger);color:#fff;}
+  #timerChip.paused{background:var(--panel2);color:var(--muted);border-color:var(--line);}
   #nowSub{font-size:13px;color:var(--accent2);margin-bottom:6px;min-height:18px;}
   #nowStamps{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;}
   #nowStamps .heartRow{font-size:22px;line-height:1.1;letter-spacing:2px;}
@@ -610,8 +611,8 @@ function loadVideo(id, title){
 }
 function onPlayerState(e){
   if(e.data === YT.PlayerState.ENDED) handleTrackEnd();
-  if(e.data === YT.PlayerState.PLAYING) updatePlayBtn(true);
-  if(e.data === YT.PlayerState.PAUSED) updatePlayBtn(false);
+  if(e.data === YT.PlayerState.PLAYING){ updatePlayBtn(true); resumeTimer(); }
+  if(e.data === YT.PlayerState.PAUSED){ updatePlayBtn(false); pauseTimer(); }
 }
 function onPlayerError(e){
   const code = e.data;
@@ -732,7 +733,7 @@ function nextTrack(auto){
   if(qIndex < queue.length-1){ qIndex++; playCount=0; playCurrent(); if(!auto) say("Next song"); }
   else if(auto){
     // If a timer is still running, loop the whole set instead of ending
-    if(sessionTimer.endAt && Date.now() < sessionTimer.endAt){
+    if(sessionTimer.endAt && timerRemainingMs() > 0){
       qIndex = 0; playCount = 0; playCurrent();
     } else {
       endSession();
@@ -846,10 +847,26 @@ function renderQueue(){
 }
 
 /* ---- Practice timer (Request 3) ---- */
-let sessionTimer = { endAt: 0, interval: null };
+let sessionTimer = { endAt: 0, interval: null, paused: false, remainingMs: 0 };
 function clearSessionTimer(){
-  sessionTimer.endAt = 0;
+  sessionTimer.endAt = 0; sessionTimer.paused = false; sessionTimer.remainingMs = 0;
   if(sessionTimer.interval){ clearInterval(sessionTimer.interval); sessionTimer.interval = null; }
+}
+function timerRemainingMs(){
+  if(!sessionTimer.endAt) return 0;
+  return sessionTimer.paused ? (sessionTimer.remainingMs||0) : Math.max(0, sessionTimer.endAt - Date.now());
+}
+function pauseTimer(){
+  if(!sessionTimer.endAt || sessionTimer.paused) return;
+  sessionTimer.remainingMs = Math.max(0, sessionTimer.endAt - Date.now());
+  sessionTimer.paused = true;
+  tickTimer();
+}
+function resumeTimer(){
+  if(!sessionTimer.endAt || !sessionTimer.paused) return;
+  sessionTimer.endAt = Date.now() + (sessionTimer.remainingMs||0);
+  sessionTimer.paused = false;
+  tickTimer();
 }
 function parseISODuration(d){ // "PT#H#M#S" -> seconds
   const m = String(d).match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
@@ -897,10 +914,15 @@ async function applyTimer(mins){
 function tickTimer(){
   const chip = document.getElementById("timerChip");
   if(!sessionTimer.endAt){ chip.style.display="none"; return; }
-  let remain = Math.max(0, sessionTimer.endAt - Date.now());
+  const remain = timerRemainingMs();
   const s = Math.ceil(remain/1000);
   const mm = Math.floor(s/60), ss = s%60;
   chip.style.display = "inline-block";
+  if(sessionTimer.paused){
+    chip.textContent = "⏸ " + mm + ":" + String(ss).padStart(2,"0");
+    chip.className = "paused";
+    return;                       // frozen — no expiry while paused
+  }
   chip.textContent = "⏱ " + mm + ":" + String(ss).padStart(2,"0");
   chip.className = (s<=30) ? "warn" : "live";
   if(remain<=0){
